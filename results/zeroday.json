@@ -1,0 +1,54 @@
+{
+  "novelty_kmeans": {
+    "fpr_normal": 0.4946666666666667,
+    "dos": 26.59111111111111,
+    "fuzzy": 33.160000000000004,
+    "mitm_single": 0.6488888888888888,
+    "mitm_multi": 0.18222222222222223,
+    "threshold": 0.15496638417243958
+  },
+  "supervised_loao": {
+    "dos": {
+      "zeroday_recall": 85.48,
+      "known_recall": 79.78888888888889,
+      "fpr": 8.202
+    },
+    "fuzzy": {
+      "zeroday_recall": 24.235555555555553,
+      "known_recall": 80.7,
+      "fpr": 2.056
+    },
+    "mitm_single": {
+      "zeroday_recall": 90.63555555555556,
+      "known_recall": 80.30962962962963,
+      "fpr": 9.582666666666666
+    },
+    "mitm_multi": {
+      "zeroday_recall": 29.06222222222222,
+      "known_recall": 99.56444444444445,
+      "fpr": 9.297333333333334
+    }
+  },
+  "sizes": {
+    "normal": [
+      350000,
+      150000
+    ],
+    "dos": [
+      105000,
+      45000
+    ],
+    "fuzzy": [
+      105000,
+      45000
+    ],
+    "mitm_single": [
+      105000,
+      45000
+    ],
+    "mitm_multi": [
+      105000,
+      45000
+    ]
+  }
+}

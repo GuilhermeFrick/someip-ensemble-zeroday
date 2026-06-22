@@ -1,0 +1,48 @@
+Agora tenho os dois resultados — e isso é o ponto central:
+
+Split aleatório (relatório)	Split temporal (sem leakage)
+macro-F1	0,9992	0,9828
+DoS	0,9999	0,9480
+MITM_Single	0,9991	0,9648
+Há leakage confirmado. Vou verificar como o split temporal foi construído (para julgar se realmente elimina o leakage) e a importância das features.
+
+Read c:\Mestrado\SDV_Research\detection\multiclass\01_features_split.py
+Análise completa. E é importante começar com um crédito: este repo é cuidadoso e autoconsciente — você mesmo já tinha diagnosticado e corrigido o problema central. Vou estruturar o que encontrei.
+
+1. O que foi feito de diferente (vs. nossa implementação)
+Aspecto	detection (este repo)	Nossa someip-ensemble-zeroday
+Features	13 (Kim f01–f12 + extensões f13–f22)	12 (fiéis ao Kim)
+Classes	6 (+ FakeClientID, do dataset Alkhatib)	5
+Avaliação	in-scope + out-of-scope (ataques não vistos)	zero-day leave-one-attack-out
+Extras	dashboard, experimentos de mistura/injeção	—
+As features extras são a diferença-chave: f17 (taxa de pacotes/src), f18 (diversidade de payload), f19 (is_SD), f21 (relay service 0x100B), f22 (diversidade de client_id). São altamente discriminantes — e é por isso que o macro-F1 sobe de ~0,78 (nosso, 12 features) para ~0,98–0,999.
+
+2. A metodologia está correta? — Em grande parte sim, com uma ressalva de documentação
+O que está certo (e bem feito):
+
+O 01_features_split.py implementa um split temporal sem leakage exemplar: split antes da extração, estado stateful independente por split, e normalização calculada só no treino. O cabeçalho documenta exatamente o problema de vazamento e a correção. Isso é metodologia de primeira.
+Pesos de classe com cap (evita FakeClientID dominar), out-of-scope test, norm_params salvos para produção.
+O problema: o RELATORIO_MULTICLASSE.md reporta os números do split ERRADO. Os dois resultados existem em disco:
+
+Split aleatório (no relatório)	Split temporal (honesto)
+macro-F1	0,9992	0,9828
+DoS	0,9999	0,9480
+MITM_Single	0,9991	0,9648
+O relatório (seção 6) estampa 99,91%, que vem do split aleatório estratificado (seed=42) — o propenso a leakage. Os números honestos são os do temporal (98,3%). A correção existe no código mas não foi propagada para o relatório.
+
+Ressalva menor: o cabeçalho do relatório cita o dataset como "someip_traces (Alkhatib 2021)", mas o SOURCES no código são claramente os PCAPs do Kim (dos_noti_flood, fuzzy_sd_offer, mitm). Só o FakeClientID e os out-of-scope vêm do Alkhatib. A citação está enganosa.
+
+3. Houve overfitting? — Sim, em dois níveis (um corrigido, um inerente)
+(a) Leakage de avaliação — CONFIRMADO, mas você já corrigiu. A queda aleatório→temporal (0,999→0,983; DoS 0,9999→0,948) é a assinatura clássica de overfitting por split aleatório de pacotes correlacionados da mesma sessão de ataque. O split temporal resolve isso — só falta usar esses números como oficiais.
+
+(b) Especialização à "impressão digital" do ataque — INERENTE e não totalmente resolvido. Mesmo o split temporal pega os primeiros 80% / últimos 20% da mesma sessão, do mesmo atacante, mesma assinatura. Isso mede generalização para o mesmo ataque, não para ataque novo. A prova está na própria seção 7 (out-of-scope): ataques não vistos (error, delete, wrong interface) são classificados como Benigno em >99% — ou seja, o modelo não os detecta. Isso é exatamente o mesmo "gap de zero-day" que medimos (29% no nosso leave-one-attack-out). Algumas features agravam: f21=is_relay_service é praticamente a definição do rótulo MITM_Multi, e f17=src_packet_rate quase codifica "é o IP atacante" (o próprio README admite que f17 não generaliza).
+
+Síntese — isso conversa com o nosso trabalho
+O resultado deles valida nossa conclusão de que "o gargalo são as features, não o classificador": ao adicionar f19/f21/f22, o recall de fuzzy/mitm (que no nosso ficou em 0,50/0,57) sobe para ~0,99. Ou seja, features de protocolo certas resolvem o que ensemble nenhum resolveu. Por outro lado, parte desse ganho é circular (features quase-definicionais) e não generaliza para ataques novos — confirmado pelo out-of-scope deles e pelo zero-day nosso.
+
+Recomendações concretas para o repo detection:
+
+Trocar os números-título do RELATORIO_MULTICLASSE.md para os do split temporal (98,3%), mantendo o aleatório só como ilustração do leakage.
+Corrigir a citação do dataset (é Kim, estendido com Alkhatib).
+Marcar explicitamente f17/f21 como features de baixa generalização (já há a nota de f17 no README; estender ao relatório).
+Quer que eu escreva essa análise como um documento (ex.: docs/analise-critica-detection.md) no projeto atual, para registro? E posso, se você autorizar, aplicar as correções 1–3 direto no repo detection.

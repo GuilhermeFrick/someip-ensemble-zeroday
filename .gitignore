@@ -1,0 +1,18 @@
+# Dados grandes (.npz/.npy) versionados via Git LFS — ver .gitattributes
+# Artefatos temporários de desenvolvimento
+data/ours_dev/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# results/ (métricas + figuras) versionados como evidência dos experimentos.
+
+# Artefatos de treino do CatBoost
+catboost_info/

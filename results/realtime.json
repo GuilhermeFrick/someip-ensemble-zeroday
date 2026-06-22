@@ -1,0 +1,18 @@
+{
+  "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "n_features": 16,
+  "model": "XGBoost 300x depth8 (content_ext)",
+  "latencia_ms_por_pacote_unitario": 0.9427,
+  "throughput_pkt_s_lote": 145157,
+  "latencia_ms_por_pacote_microlote": {
+    "1": 1.0501,
+    "8": 0.2038,
+    "32": 0.0759,
+    "128": 0.0299
+  },
+  "referencias": {
+    "kim_end2end_ms": 0.556,
+    "detection_inferencia_ms": 0.79,
+    "detection_throughput_pkt_s": 225813
+  }
+}
